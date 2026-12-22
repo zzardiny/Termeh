@@ -48,33 +48,26 @@ button:focus-visible{outline:4px dashed var(--pink);outline-offset:3px}
 <body>
 <main>
 <h1>🌞 مزرعه‌ی ترمه 🌈</h1>
-<div id="sync">در حال باز کردن مزرعه…</div>
 <div id="lives" aria-live="polite"></div>
-<button class="big" id="done" disabled>📚 درسم تموم شد!</button>
+<button class="big" id="done">📚 درسم تموم شد!</button>
 <div id="ask" hidden>
 <p>مامان یا بابا، ترمه درسش رو انجام داده؟</p>
 <div class="row"><button id="yes">بله، آفرین! ✅</button><button id="no">هنوز نه</button></div>
 </div>
 <div class="row" id="shop"></div>
 <p id="msg" aria-live="polite"></p>
-<div id="farm"><div class="sky">☁️</div><div class="sky" style="animation-delay:-14s;top:30px">🦋</div><p class="empty" id="empty">مزرعه منتظر اولین مهمونشه! 🌱</p></div>
+<div id="farm"><div class="sky" style="animation-delay:-14s;top:30px">🦋</div><p class="empty" id="empty">مزرعه منتظر اولین مهمونشه! 🌱</p></div>
 <div class="row"><button id="undo">↩️ برگردوندن کار آخر</button></div>
 </main>
 <script>
 const K='termeh-farm';
 const T={rose:['گل','🌷'],sun:['آفتابگردون','🌻'],cat:['گربه','🐱'],snail:['حلزون','🐌'],bunny:['خرگوش','🐰'],chick:['جوجه','🐥']};
 let s={lives:0,items:[],hist:[]};
-let ready=false,doc=null,pending=0,queue=Promise.resolve();const els=[];
+let ready=true;const els=[];
 try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.items)s=v}catch(e){}
 const $=id=>document.getElementById(id);
 const fa=n=>n.toLocaleString('fa-IR');
-function save(){
-  const j=JSON.stringify(s);
-  try{localStorage.setItem(K,j)}catch(e){}
-  if(!doc)return;
-  pending++;$('sync').textContent='در حال ذخیره…';
-  queue=queue.then(()=>doc.set(JSON.parse(j))).then(()=>{$('sync').textContent='☁️ ذخیره شد'}).catch(()=>{$('sync').textContent='⚠️ آنلاین ذخیره نشد. اینترنت رو بررسی کن'}).finally(()=>pending--);
-}
+function save(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
 function snap(){s.hist.push(JSON.stringify({lives:s.lives,items:s.items}));if(s.hist.length>20)s.hist.shift()}
 const isFlower=t=>t==='rose'||t==='sun';
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -136,25 +129,6 @@ $('no').onclick=()=>ask(false);
 $('yes').onclick=()=>{snap();s.lives++;save();ask(false);$('msg').textContent='آفرین ترمه! یه جون گرفتی. یه چیز جدید بکار یا روی مهمون‌ها بزن تا بزرگ بشن 🌟';draw()};
 $('undo').onclick=()=>{const p=s.hist.pop();if(p){Object.assign(s,JSON.parse(p));save();$('msg').textContent='کار آخر برگشت.';draw()}};
 draw();
-function local(msg){ready=true;$('sync').textContent=msg;draw()}
-(async()=>{
-  try{
-    const c=window.claude;
-    const db=c&&await c.use('db'),user=c&&await c.use('user');
-    const id=user&&await user.id();
-    if(!db||!id)return local('💾 مزرعه روی همین دستگاه ذخیره می‌شه');
-    const d=db.doc('data/users/'+id+'/farm');
-    const slow=setTimeout(()=>{$('sync').textContent='⚠️ مزرعه باز نشد. اینترنت رو بررسی کن و صفحه رو دوباره باز کن'},10000);
-    d.onSnapshot(snap=>{
-      if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
-      clearTimeout(slow);
-      const first=!ready;doc=d;ready=true;
-      if(pending)return;
-      if(snap.exists){s=JSON.parse(JSON.stringify(snap.data()));$('sync').textContent='☁️ ذخیره شد';draw()}
-      else if(first){draw();if(s.items.length||s.lives)save();else $('sync').textContent='☁️ آماده'}
-    },()=>{clearTimeout(slow);$('sync').textContent='⚠️ اتصال قطع شد. صفحه رو دوباره باز کن';ready=false;draw()});
-  }catch(e){local('⚠️ فقط روی همین دستگاه ذخیره می‌شه')}
-})();
 </script>
 </body>
 </html>
