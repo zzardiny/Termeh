@@ -83,6 +83,7 @@ function save(){
   pending++;$('sync').textContent='در حال ذخیره…';
   queue=queue.then(()=>fetch(URL_,{method:'PUT',body:JSON.stringify(j)})).then(r=>{if(!r.ok)throw 0;$('sync').textContent='☁️ ذخیره شد'}).catch(()=>{$('sync').textContent='⚠️ آنلاین ذخیره نشد. اینترنت رو بررسی کن'}).finally(()=>pending--);
 }
+function snap(){s.hist.push(JSON.stringify({lives:s.lives,items:s.items}));if(s.hist.length>20)s.hist.shift()}
 const isFlower=t=>t==='rose'||t==='sun';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function wander(el){
