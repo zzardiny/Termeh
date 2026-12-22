@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مزرعه‌ی ترمه</title>
-  <link rel="icon" type="image/png" href="icon.png">
+<title>مزرعه‌ی من</title>
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="claude:search" content="A colorful Persian farm reward game for a child's lessons. Each finished lesson earns a life used to plant a flower, adopt a small animal, or grow one. Sticker chart alternative.">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
@@ -43,17 +43,20 @@ button:focus-visible{outline:4px dashed var(--pink);outline-offset:3px}
 @keyframes pop{40%{transform:scale(1.5) rotate(-10deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
 #msg{min-height:2em;font-weight:700}
+#yes{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #ask{background:var(--card);border-radius:24px;padding:12px;margin:10px 0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>🌞 مزرعه‌ی ترمه 🌈</h1>
+<h1 id="title">🌞 مزرعه‌ی من 🌈</h1>
+<div id="who" hidden><label for="name" style="font-weight:700">اسمت چیه؟ 🌸</label>
+<div class="row"><input id="name" maxlength="20" autocomplete="off" style="font:700 1.2rem Vazirmatn,Tahoma;padding:10px;border-radius:16px;border:3px solid var(--ink);text-align:center;background:var(--card);color:var(--ink)"><button id="go">بزن بریم! 🚜</button></div></div>
 <div id="lives" aria-live="polite"></div>
 <button class="big" id="done">📚 درسم تموم شد!</button>
 <div id="ask" hidden>
-<p>مامان یا بابا، ترمه درسش رو انجام داده؟</p>
+<p>مامان یا بابا، <span class="kid">کوچولو</span> درسش رو انجام داده؟</p>
 <div class="row"><button id="yes">بله، آفرین! ✅</button><button id="no">هنوز نه</button></div>
 </div>
 <div class="row" id="shop"></div>
@@ -63,7 +66,7 @@ button:focus-visible{outline:4px dashed var(--pink);outline-offset:3px}
 </main>
 <script>
 const K='termeh-farm';
-const T={rose:['گل','🌷'],sun:['آفتابگردون','🌻'],cat:['گربه','🐱'],snail:['حلزون','🐌'],bunny:['خرگوش','🐰'],chick:['جوجه','🐥']};
+const T={rose:['گل','🌷'],sun:['آفتابگردون','🌻'],cat:['گربه','🐱'],snail:['حلزون','🐌'],bunny:['خرگوش','🐰'],chick:['جوجه','🐥'],horse:['اسب','🐴'],cow:['گاو','🐮'],sheep:['گوسفند','🐑'],frog:['قورباغه','🐸']};
 let s={lives:0,items:[],hist:[]};
 let ready=true;const els=[];
 try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.items)s=v}catch(e){}
@@ -128,9 +131,28 @@ for(const [t,[name,e]] of Object.entries(T)){
 const ask=v=>{$('ask').hidden=!v;$('done').hidden=v};
 $('done').onclick=()=>ask(true);
 $('no').onclick=()=>ask(false);
-$('yes').onclick=()=>{snap();s.lives++;save();ask(false);$('msg').textContent='آفرین ترمه! یه جون گرفتی. یه چیز جدید بکار یا روی مهمون‌ها بزن تا بزرگ بشن 🌟';draw()};
+$('yes').addEventListener('touchstart',ev=>{
+  ev.preventDefault();
+  if(ev.targetTouches.length<2||$('ask').hidden)return;
+  snap();s.lives++;save();ask(false);$('msg').textContent='آفرین '+kid+'! یه جون گرفتی. یه چیز جدید بکار یا روی مهمون‌ها بزن تا بزرگ بشن 🌟';draw()},{passive:false});
 $('undo').onclick=()=>{const p=s.hist.pop();if(p){Object.assign(s,JSON.parse(p));save();$('msg').textContent='کار آخر برگشت.';draw()}};
 draw();
+let kid='';
+try{kid=localStorage.getItem(K+'-name')||''}catch(e){}
+function hello(){
+  $('title').textContent='🌞 مزرعه‌ی '+kid+' عزیز 🌈';
+  document.title='مزرعه‌ی '+kid;
+  document.querySelector('.kid').textContent=kid;
+}
+function askName(){$('who').hidden=false;$('name').value=kid;for(const id of ['done','shop','farm','undo','lives','msg','ask'])$(id).hidden=true}
+$('go').onclick=()=>{
+  const v=$('name').value.trim();if(!v)return $('name').focus();
+  kid=v;try{localStorage.setItem(K+'-name',kid)}catch(e){}
+  $('who').hidden=true;for(const id of ['done','shop','farm','undo','lives','msg'])$(id).hidden=false;hello();
+};
+$('name').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('title').onclick=askName;
+kid?hello():askName();
 </script>
 </body>
 </html>
