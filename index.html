@@ -58,7 +58,7 @@ button:focus-visible{outline:4px dashed var(--pink);outline-offset:3px}
 <div class="row" id="shop"></div>
 <p id="msg" aria-live="polite"></p>
 <div id="farm"><div class="sky">☁️</div><div class="sky" style="animation-delay:-14s;top:30px">🦋</div><p class="empty" id="empty">مزرعه منتظر اولین مهمونشه! 🌱</p></div>
-<div class="row"><button id="undo">↩️ برگردوندن کار آخر</button></div>
+<div class="row"><button id="link">🔗 کپی لینک مزرعه</button><button id="undo">↩️ برگردوندن کار آخر</button></div>
 </main>
 <script>
 const K='termeh-farm';
@@ -68,14 +68,21 @@ let ready=false,doc=null,pending=0,queue=Promise.resolve();const els=[];
 try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.items)s=v}catch(e){}
 const $=id=>document.getElementById(id);
 const fa=n=>n.toLocaleString('fa-IR');
+const DB='https://termeh-6410d-default-rtdb.asia-southeast1.firebasedatabase.app';
+const ok=c=>/^[a-f0-9]{32}$/.test(c);
+let code=location.hash.slice(1);
+if(!ok(code)){try{code=localStorage.getItem(K+'-code')}catch(e){}}
+if(!ok(code))code=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+try{localStorage.setItem(K+'-code',code)}catch(e){}
+history.replaceState(null,'','#'+code);
+onhashchange=()=>location.reload();
+const URL_=DB+'/farm/'+code+'.json';
 function save(){
   const j=JSON.stringify(s);
   try{localStorage.setItem(K,j)}catch(e){}
-  if(!doc)return;
   pending++;$('sync').textContent='در حال ذخیره…';
-  queue=queue.then(()=>doc.set(JSON.parse(j))).then(()=>{$('sync').textContent='☁️ ذخیره شد'}).catch(()=>{$('sync').textContent='⚠️ آنلاین ذخیره نشد. اینترنت رو بررسی کن'}).finally(()=>pending--);
+  queue=queue.then(()=>fetch(URL_,{method:'PUT',body:JSON.stringify(j)})).then(r=>{if(!r.ok)throw 0;$('sync').textContent='☁️ ذخیره شد'}).catch(()=>{$('sync').textContent='⚠️ آنلاین ذخیره نشد. اینترنت رو بررسی کن'}).finally(()=>pending--);
 }
-function snap(){s.hist.push(JSON.stringify({lives:s.lives,items:s.items}));if(s.hist.length>20)s.hist.shift()}
 const isFlower=t=>t==='rose'||t==='sun';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function wander(el){
@@ -136,25 +143,19 @@ $('no').onclick=()=>ask(false);
 $('yes').onclick=()=>{snap();s.lives++;save();ask(false);$('msg').textContent='آفرین ترمه! یه جون گرفتی. یه چیز جدید بکار یا روی مهمون‌ها بزن تا بزرگ بشن 🌟';draw()};
 $('undo').onclick=()=>{const p=s.hist.pop();if(p){Object.assign(s,JSON.parse(p));save();$('msg').textContent='کار آخر برگشت.';draw()}};
 draw();
-function local(msg){ready=true;$('sync').textContent=msg;draw()}
-(async()=>{
-  try{
-    const c=window.claude;
-    const db=c&&await c.use('db'),user=c&&await c.use('user');
-    const id=user&&await user.id();
-    if(!db||!id)return local('💾 مزرعه روی همین دستگاه ذخیره می‌شه');
-    const d=db.doc('data/users/'+id+'/farm');
-    const slow=setTimeout(()=>{$('sync').textContent='⚠️ مزرعه باز نشد. اینترنت رو بررسی کن و صفحه رو دوباره باز کن'},10000);
-    d.onSnapshot(snap=>{
-      if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
-      clearTimeout(slow);
-      const first=!ready;doc=d;ready=true;
-      if(pending)return;
-      if(snap.exists){s=JSON.parse(JSON.stringify(snap.data()));$('sync').textContent='☁️ ذخیره شد';draw()}
-      else if(first){draw();if(s.items.length||s.lives)save();else $('sync').textContent='☁️ آماده'}
-    },()=>{clearTimeout(slow);$('sync').textContent='⚠️ اتصال قطع شد. صفحه رو دوباره باز کن';ready=false;draw()});
-  }catch(e){local('⚠️ فقط روی همین دستگاه ذخیره می‌شه')}
-})();
+const es=new EventSource(URL_);
+es.addEventListener('put',ev=>{
+  const v=JSON.parse(ev.data).data,first=!ready;
+  ready=true;
+  if(pending)return;
+  if(v){s=JSON.parse(v);try{localStorage.setItem(K,v)}catch(e){}$('sync').textContent='☁️ ذخیره شد'}
+  else if(first&&(s.items.length||s.lives))save();
+  else $('sync').textContent='☁️ آماده';
+  draw();
+});
+es.onerror=()=>{$('sync').textContent='⚠️ وصل نشد. اینترنت رو بررسی کن'};
+es.addEventListener('cancel',()=>{$('sync').textContent='⚠️ Firebase اجازه نداد. تب Rules رو بررسی کن'});
+$('link').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>{$('msg').textContent='لینک کپی شد 🔗'},()=>prompt('این لینک رو کپی کن',location.href));
 </script>
 </body>
 </html>
