@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دریای من</title>
+<link rel="icon" type="image/png" href="icon-sea.png">
+<link rel="apple-touch-icon" href="icon-sea.png">
+<meta name="claude:search" content="A colorful Persian farm reward game for a child's lessons. Each finished lesson earns a life used to plant a flower, adopt a small animal, or grow one. Sticker chart alternative.">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#bfe8ff;--grass:#8fd25a;--soil:#c98d55;--card:#fff;--ink:#3b2a58;--pink:#ff6f9f;--sun:#ffd23f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sky:#232a5c;--grass:#3f7d45;--soil:#80573a;--card:#35305a;--ink:#fff4fb}}
+:root[data-theme=dark]{color-scheme:dark;--sky:#232a5c;--grass:#3f7d45;--soil:#80573a;--card:#35305a;--ink:#fff4fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;text-align:center}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font:400 3rem/1.3 Lalezar,Tahoma,sans-serif;margin:4px 0}
+button{font:700 1rem Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:10px 14px;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:4px dashed var(--pink);outline-offset:3px}
+#lives{font:400 1.7rem Lalezar,Tahoma;margin:6px}
+.big{background:var(--sun);color:#3b2a58;font-size:1.25rem}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+#farm{position:relative;overflow:hidden;background:linear-gradient(#7fd8f5,#1f74b8 82%,#f2d58a 82%);border:8px solid #2bb3a3;border-radius:40px;height:440px;direction:ltr}
+.sky{position:absolute;top:8px;font-size:2rem;left:-60px;animation:drift 30s linear infinite;pointer-events:none}
+.it{position:absolute;background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+.it:active{transform:translate(-50%,-100%) scale(1.15)}
+.it span{display:block;line-height:1.2;transform-origin:bottom}
+.it small{background:var(--card);border-radius:12px;padding:0 8px}
+.animal{transition:left 4s ease-in-out,top 4s ease-in-out}
+.animal i{display:block;font-style:normal;animation:hop .7s ease-in-out infinite}
+.turtle{transition-duration:9s}.turtle i{animation-duration:2.5s}
+.flower i{display:block;font-style:normal;transform-origin:bottom;animation:sway 3s ease-in-out infinite alternate}
+.pop span{animation:pop .8s}
+.fx{position:absolute;font-size:1.6rem;pointer-events:none;animation:up 1.3s ease-out forwards}
+.empty{position:absolute;top:45%;width:100%;font-weight:700;direction:rtl}
+@keyframes hop{50%{transform:translateY(-7px) rotate(-6deg)}}
+.animal i{animation-duration:2s!important}
+@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes drift{to{left:110%}}
+@keyframes up{to{transform:translate(var(--x),-110px) rotate(90deg);opacity:0}}
+@keyframes pop{40%{transform:scale(1.5) rotate(-10deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
+#msg{min-height:2em;font-weight:700}
+#yes{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ask{background:var(--card);border-radius:24px;padding:12px;margin:10px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">🎵 دریای من 🌈</h1>
+<div id="who" hidden><label for="name" style="font-weight:700">اسمت چیه؟ 🌸</label>
+<div class="row"><input id="name" maxlength="20" autocomplete="off" style="font:700 1.2rem Vazirmatn,Tahoma;padding:10px;border-radius:16px;border:3px solid var(--ink);text-align:center;background:var(--card);color:var(--ink)"><button id="go">بزن بریم! 🐳</button></div></div>
+<div id="lives" aria-live="polite"></div>
+<button class="big" id="done">🎵 تمرینم تموم شد!</button>
+<div id="ask" hidden>
+<p>مامان یا بابا، <span class="kid">کوچولو</span> تمرین موسیقی‌ش رو انجام داده؟</p>
+<div class="row"><button id="yes">بله، آفرین! ✅</button><button id="no">هنوز نه</button></div>
+</div>
+<div class="row" id="shop"></div>
+<p id="msg" aria-live="polite"></p>
+<div id="farm"><div class="sky" style="animation-delay:-14s;top:30px">🐟</div><p class="empty" id="empty">دریا منتظر اولین مهمونشه! 🐚</p></div>
+<div class="row"><button id="undo">↩️ برگردوندن کار آخر</button></div>
+</main>
+<script>
+const K='termeh-sea';
+const T={rose:['صدف','🐚'],sun:['مرجان','🪸'],fish:['ماهی','🐠'],octo:['هشت‌پا','🐙'],turtle:['لاک‌پشت','🐢'],crab:['خرچنگ','🦀'],dolphin:['دلفین','🐬'],whale:['نهنگ','🐳'],puffer:['ماهی بادکنکی','🐡'],squid:['ماهی مرکب','🦑']};
+let s={lives:0,items:[],hist:[]};
+let ready=true;const els=[];
+try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.items)s=v}catch(e){}
+const $=id=>document.getElementById(id);
+const fa=n=>n.toLocaleString('fa-IR');
+function save(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
+function snap(){s.hist.push(JSON.stringify({lives:s.lives,items:s.items}));if(s.hist.length>20)s.hist.shift()}
+const isFlower=t=>t==='rose'||t==='sun';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function wander(el){
+  const x=rnd(12,88),old=parseFloat(el.style.left);
+  el.querySelector('span').style.scale=x>old?'-1 1':'1 1';
+  el.style.left=x+'%';el.style.top=rnd(36,72)+'%';
+}
+function burst(el){
+  for(let k=0;k<8;k++){const f=document.createElement('b');f.className='fx';f.textContent=['✨','❤️','⭐','🎉'][k%4];f.style.left=el.style.left;f.style.top=el.style.top;f.style.setProperty('--x',rnd(-90,90)+'px');$('farm').appendChild(f);setTimeout(()=>f.remove(),1400)}
+}
+function draw(pop){
+  $('lives').textContent=s.lives?'❤️ '+fa(s.lives)+' تا جون داری':'برای گرفتن جون، یه تمرین انجام بده 💪';
+  while(els.length&&(els.length>s.items.length||els.some((e,i)=>e.dataset.t!==s.items[i].t)))els.pop().remove();
+  $('empty').hidden=!!s.items.length;
+  s.items.forEach((it,i)=>{
+    const [name,e]=T[it.t],fl=isFlower(it.t);
+    let b=els[i];
+    if(!b){
+      b=els[i]=document.createElement('button');b.dataset.t=it.t;
+      b.innerHTML='<span><i></i></span><small></small>';
+      b.onclick=()=>grow(i);
+      const n=s.items.slice(0,i).filter(x=>isFlower(x.t)).length;
+      b.style.left=fl?10+(n%5)*20+'%':rnd(15,85)+'%';
+      b.style.top=fl?99-Math.floor(n/5)%3*11+'%':rnd(36,72)+'%';
+      $('farm').appendChild(b);
+    }
+    b.className='it '+(fl?'flower':'animal '+it.t);
+    b.style.zIndex=fl?3:2;
+    b.querySelector('i').textContent=fl&&it.l<3?(it.l===1?'💧':'🌿'):e;
+    b.querySelector('span').style.fontSize=1.4+it.l*.5+'rem';
+    b.querySelector('small').textContent=(it.l===5?'👑 ':'')+fa(it.l);
+    b.setAttribute('aria-label',name+'، مرحله '+fa(it.l));
+    if(i===pop){void b.offsetWidth;b.classList.add('pop');burst(b)}
+  });
+  [...$('shop').children].forEach(b=>b.disabled=!ready||!s.lives);
+  $('undo').disabled=!ready||!s.hist.length;
+  $('done').disabled=!ready;
+}
+setInterval(()=>els.forEach(el=>{if(el.classList.contains('animal')&&Math.random()<.7)wander(el)}),4500);
+function grow(i){
+  if(!ready)return;
+  const it=s.items[i];
+  if(it.l===5){$('msg').textContent='این یکی دیگه بزرگِ بزرگ شده! 👑';return}
+  if(!s.lives){$('msg').textContent='اول یه تمرین انجام بده تا جون بگیری 📚';return}
+  snap();s.lives--;it.l++;save();
+  $('msg').textContent=it.l===5?'وای! '+T[it.t][0]+' کامل بزرگ شد 🎉':T[it.t][0]+' بزرگ‌تر شد ✨';
+  draw(i);
+}
+for(const [t,[name,e]] of Object.entries(T)){
+  const b=document.createElement('button');
+  b.textContent=e+' '+name;
+  b.onclick=()=>{if(!s.lives)return;snap();s.lives--;s.items.push({t,l:1});save();$('msg').textContent=name+' به دریا اومد! 🎈';draw(s.items.length-1)};
+  $('shop').appendChild(b);
+}
+const ask=v=>{$('ask').hidden=!v;$('done').hidden=v};
+$('done').onclick=()=>ask(true);
+$('no').onclick=()=>ask(false);
+$('yes').addEventListener('touchstart',ev=>{
+  ev.preventDefault();
+  if(ev.targetTouches.length<2||$('ask').hidden)return;
+  snap();s.lives++;save();ask(false);$('msg').textContent='آفرین '+kid+'! یه جون گرفتی. یه چیز جدید بکار یا روی مهمون‌ها بزن تا بزرگ بشن 🌟';draw()},{passive:false});
+$('undo').onclick=()=>{const p=s.hist.pop();if(p){Object.assign(s,JSON.parse(p));save();$('msg').textContent='کار آخر برگشت.';draw()}};
+draw();
+let kid='';
+try{kid=localStorage.getItem(K+'-name')||''}catch(e){}
+function hello(){
+  $('title').textContent='🎵 دریای '+kid+' عزیز 🌈';
+  document.title='دریای '+kid;
+  document.querySelector('.kid').textContent=kid;
+}
+function askName(){$('who').hidden=false;$('name').value=kid;for(const id of ['done','shop','farm','undo','lives','msg','ask'])$(id).hidden=true}
+$('go').onclick=()=>{
+  const v=$('name').value.trim();if(!v)return $('name').focus();
+  kid=v;try{localStorage.setItem(K+'-name',kid)}catch(e){}
+  $('who').hidden=true;for(const id of ['done','shop','farm','undo','lives','msg'])$(id).hidden=false;hello();
+};
+$('name').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('title').onclick=askName;
+kid?hello():askName();
+</script>
+</body>
+</html>
